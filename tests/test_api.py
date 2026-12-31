@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+import asyncio
+import httpx
 
 from missing_alert.api import create_app
 from missing_alert.engine import run
@@ -19,14 +20,30 @@ from missing_alert.windows import convert
 HEADERS = {"X-TMA": "1", "Content-Type": "application/json"}
 
 
+class LocalClient:
+    """Exercise the ASGI interface without a listener or test-only middleware."""
+    def __init__(self, app):
+        self.app = app
+
+    async def request(self, method, path, **kwargs):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app),
+                                     base_url="http://127.0.0.1:8765") as client:
+            return await client.request(method, path, **kwargs)
+
+    def get(self, path, **kwargs):
+        return asyncio.run(self.request("GET", path, **kwargs))
+
+    def post(self, path, **kwargs):
+        return asyncio.run(self.request("POST", path, **kwargs))
+
+
 class WebTests(unittest.TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.db = Path(self.tmp.name) / "history.sqlite"
         with patch.dict(os.environ, {"TMA_MODEL": ""}):
-            self.client = TestClient(create_app(self.db), base_url="http://127.0.0.1:8765")
-        self.addCleanup(self.client.close)
+            self.client = LocalClient(create_app(self.db))
 
     def post(self, payload):
         return self.client.post("/api/runs", headers=HEADERS, json=payload)

@@ -1,0 +1,12 @@
+// Adapt the UTC window and lab scope before exporting. Use only an authorized
+// synthetic workspace. Do not commit results or expose real identities.
+let begin = datetime(2026-11-30T08:00:00Z);
+let finish = begin + 5m;
+SecurityEvent
+| where TimeGenerated >= begin and TimeGenerated < finish
+| where EventID == 4625 and Computer == "WS-01"
+| extend ReceiptTime = ingestion_time()
+| project TimeCreated = format_datetime(TimeGenerated, 'yyyy-MM-ddTHH:mm:ss.fffZ'),
+          TimeReceived = format_datetime(ReceiptTime, 'yyyy-MM-ddTHH:mm:ss.fffZ'),
+          EventID, RecordId = EventRecordId, Computer, TargetUserName, IpAddress
+| order by TimeCreated asc

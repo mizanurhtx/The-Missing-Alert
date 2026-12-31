@@ -22,6 +22,7 @@ def parser():
     src = check.add_mutually_exclusive_group()
     src.add_argument("--profile", choices=PROFILES, default="baseline")
     src.add_argument("--suite", type=Path)
+    check.add_argument("--observations", type=Path, help="Join a reviewed SIEM outcome CSV by case ID and rule")
     check.add_argument("--rules", type=Path, default=RULES)
     check.add_argument("--repair", action="store_true", help="Accept src_ip alias in an imported suite")
     check.add_argument("--out", type=Path, help="Output directory for JSON, Markdown and JUnit")
@@ -35,6 +36,8 @@ def parser():
     convert.add_argument("--rule", choices=["failed_logons", "many_accounts"], required=True)
     convert.add_argument("--expect", choices=["alert", "quiet"], required=True)
     convert.add_argument("--count", type=int, required=True, help="Expected unique event count from source")
+    for exporter in (sample, convert):
+        exporter.add_argument("--output", type=Path, help="Create a new UTF-8 JSON file")
     return p
 
 
@@ -62,10 +65,14 @@ def main(argv=None):
         else:
             rules = load(args.rules)
             if args.suite:
-                report = replay(read_suite(args.suite), repair=args.repair, ruleset=rules)
+                suite = read_suite(args.suite)
+                if args.observations:
+                    from .observations import join
+                    suite = join(suite, args.observations)
+                report = replay(suite, repair=args.repair, ruleset=rules)
             else:
-                if args.repair:
-                    p.error("--repair requires --suite")
+                if args.repair or args.observations:
+                    p.error("--repair and --observations require --suite")
                 report = run(args.profile, rules)
             s = report["summary"]
             print(f'{report["name"]} | {s["passed"]}/{s["total"]} passed | '
@@ -80,7 +87,12 @@ def main(argv=None):
                                       ("report.md", markdown(report)), ("junit.xml", junit(report))):
                     (args.out / name).write_text(content, encoding="utf-8")
             return int(not report["ok"])
-        print(suite.model_dump_json(exclude_none=True))
+        data = suite.model_dump_json(exclude_none=True)
+        if args.output:
+            with args.output.open("x", encoding="utf-8") as target:
+                target.write(data)
+        else:
+            print(data)
         return 0
     except ValidationError as exc:
         print(f"Invalid suite, {exc.error_count()} validation error(s). Check docs/INPUT.md.", file=sys.stderr)

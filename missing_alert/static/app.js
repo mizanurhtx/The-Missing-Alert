@@ -48,7 +48,7 @@
     report = r;
     active = (r.results.find(x=>x.verdict!=="pass") || r.results[0]).id;
     filter = "all";
-    if (config.profiles[r.profile]) $("profile").value = r.profile;
+    if (Object.hasOwn(config.profiles,r.profile)) $("profile").value = r.profile;
     if (change && tab() !== "overview") location.hash = "overview";
     render();
   }
@@ -82,7 +82,7 @@
     return `<div class="grid stats">
       ${card("Check pass rate",Math.round(s.passed/s.total*100)+"<small>%</small>",`${s.passed} of ${s.total} checks passed`,report.ok?"good":"warn","pass")}
       ${card("Missed alerts",`<span class="${s.missed?"bad":""}">${s.missed}</span>`,`${s.expected - s.missed} of ${s.expected} expected fired`,s.missed?"bad":"good","miss")}
-      ${card("Unique events",`${s.unique}<small> / ${s.expected_events}</small>`,`${s.duplicates} duplicates ignored`,"info","storage")}
+      ${card("Unique events",`${s.unique}<small> / ${s.expected_events}</small>`,`${s.duplicates} duplicate${s.duplicates===1?"":"s"} ignored`,"info","storage")}
       ${card("Peak latency",delays.length?fmt(Math.max(...delays))+"<small> s</small>":"—",`${slow} over ${report.sla}s budget`,slow?"warn":"good","clock")}
       </div>`;
   }
@@ -239,6 +239,7 @@
     $("page").innerHTML = page==="history"?past():page==="coverage"?coverage():page==="telemetry"?telemetry():
       metrics()+traceView(selected)+casesTable();
     if (page==="overview") chart(selected);
+    $("export").disabled = false;
   }
   function saveFile(data, mime, ext) {
     const link=document.createElement("a");
@@ -283,8 +284,11 @@
     $("markdown").onclick=async()=>{
       if (demo) saveFile(demo.reports[report.profile],"text/markdown","md");
       else {
-        const a=document.createElement("a");
-        a.href="/api/runs/"+report.id+"/report";a.download="report.md";a.click();
+        try {
+          const res=await fetch("/api/runs/"+report.id+"/report");
+          if (!res.ok) throw Error("This report has expired. Export JSON evidence instead.");
+          saveFile(await res.text(),"text/markdown","md");
+        } catch(e) { $("modal").close(); showError(e.message); }
       }
     };
     $("json").onclick=()=>saveFile(JSON.stringify(report,null,2),"application/json","json");
@@ -308,6 +312,7 @@
   window.addEventListener("hashchange",render);
   window.addEventListener("resize",()=>{if (report && tab()==="overview") chart(report.results.find(c=>c.id===active));});
   async function init() {
+    $("export").disabled = true;
     config=demo?demo.config:await api("config");
     $("mode").textContent=demo?"Offline preview":"Local engine";
     $("version").textContent="v"+config.version;

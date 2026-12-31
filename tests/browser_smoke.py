@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     page.locator("#run").click()
     expect(page.locator("#status")).to_contain_text("Combined incident")
     expect(page.locator(".stat").first).to_contain_text("16 of 20")
+    expect(page.locator("#run")).to_be_enabled()
     page.screenshot(path=str(out / "dashboard.png"))
     page.get_by_role("button", name="Inspect events").click()
     expect(page.get_by_role("dialog")).to_contain_text("alias")
@@ -34,6 +35,9 @@ with sync_playwright() as pw:
     page.locator("#submit").click()
     expect(page.locator("#status")).to_contain_text("Imported suite")
     page.locator("#export").click()
+    with page.expect_download() as info:
+        page.locator("#markdown").click()
+    assert info.value.suggested_filename.endswith(".md")
     with page.expect_download() as info:
         page.locator("#json").click()
     assert info.value.suggested_filename.endswith(".json")
