@@ -1,0 +1,19 @@
+title: Repeated failed logons - matching events
+name: select_failed_logons
+logsource:
+    service: windows_security
+detection:
+    selection:
+        EventID: 4625
+    condition: selection
+---
+title: Repeated failed logons
+name: failed_logons
+tags: [attack.credential_access, attack.t1110.001]
+correlation:
+    type: event_count
+    rules: [select_failed_logons]
+    group-by: [user, source_ip]
+    timespan: 5m
+    condition:
+        gt: 10

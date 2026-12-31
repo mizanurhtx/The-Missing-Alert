@@ -1,0 +1,19 @@
+title: Repeated MFA denials - matching events
+name: select_mfa_denials
+logsource:
+    service: entra_signin
+detection:
+    selection:
+        action: mfa_denied
+    condition: selection
+---
+title: Repeated MFA denials
+name: mfa_denials
+tags: [attack.credential_access, attack.t1621]
+correlation:
+    type: event_count
+    rules: [select_mfa_denials]
+    group-by: [user]
+    timespan: 2m
+    condition:
+        gte: 4

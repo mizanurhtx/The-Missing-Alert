@@ -1,0 +1,20 @@
+title: Unapproved scheduled task - matching events
+name: select_new_task
+logsource:
+    service: windows_security
+detection:
+    selection:
+        EventID: 4698
+        approval: unapproved
+    condition: selection
+---
+title: Unapproved scheduled task
+name: new_task
+tags: [attack.execution, attack.t1053.005]
+correlation:
+    type: event_count
+    rules: [select_new_task]
+    group-by: [host]
+    timespan: 1m
+    condition:
+        gte: 1

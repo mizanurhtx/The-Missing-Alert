@@ -1,0 +1,20 @@
+title: Local account created - matching events
+name: select_new_account
+logsource:
+    service: windows_security
+detection:
+    selection:
+        EventID: 4720
+        scope: local
+    condition: selection
+---
+title: Local account created
+name: new_account
+tags: [attack.persistence, attack.t1136.001]
+correlation:
+    type: event_count
+    rules: [select_new_account]
+    group-by: [host]
+    timespan: 1m
+    condition:
+        gte: 1

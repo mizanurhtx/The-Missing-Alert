@@ -1,0 +1,11 @@
+*
+!constraints.txt
+!requirements.txt
+!rules/
+!rules/*.yml
+!missing_alert/
+!missing_alert/*.py
+!missing_alert/static/
+!missing_alert/static/*
+**/__pycache__
+**/*.pyc

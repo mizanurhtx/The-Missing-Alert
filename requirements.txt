@@ -1,0 +1,5 @@
+# Supported runtime ranges. See constraints.txt for a tested dependency set.
+fastapi>=0.115,<1
+pydantic>=2.10,<3
+PyYAML>=6.0.2,<7
+uvicorn>=0.34,<1

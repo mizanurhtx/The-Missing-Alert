@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The Missing Alert · Detection QA</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#overview" aria-label="The Missing Alert overview">
+      <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M3 20h6l5-15 7 26 5-15h7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="30" cy="6" r="3.2" fill="var(--coral)"/>
+      </svg>The Missing Alert
+    </a>
+    <nav aria-label="Dashboard">
+      <a href="#overview">Overview</a><a href="#telemetry">Telemetry</a>
+      <a href="#coverage">ATT&amp;CK</a><a href="#history">History</a>
+    </nav>
+    <div class="env"><span class="dot"></span><span id="mode">Connecting</span></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="error" role="alert" hidden></div>
+  <div class="topline">
+    <div><div class="eyebrow" id="eyebrow">DETECTION ASSURANCE</div>
+    <h1 id="title">Detection overview</h1></div>
+    <div id="actions" class="actions">
+      <button id="import" hidden>Import</button>
+      <button id="export">Export</button>
+      <div class="select"><select id="profile" aria-label="Replay scenario"></select></div>
+      <button class="primary" id="run">Run replay</button>
+    </div>
+  </div>
+  <div id="status" role="status" aria-live="polite">Loading the replay engine…</div>
+  <div id="page"></div>
+  <noscript>This dashboard requires JavaScript. Use the command line interface for text reports.</noscript>
+</main>
+<footer class="wrap"><span>The Missing Alert · <span id="version"></span></span>
+  <a href="https://github.com/mizanurhtx/The-Missing-Alert#readme" target="_blank" rel="noopener noreferrer">Documentation ↗</a>
+</footer>
+<dialog id="modal" aria-labelledby="dialog-title">
+  <div class="dialog-top"><h2 id="dialog-title"></h2><button id="close" aria-label="Close">✕</button></div>
+  <div id="dialog-body"></div>
+</dialog>
+<!-- EMBED -->
+<script src="/static/app.js"></script>
+</body>
+</html>

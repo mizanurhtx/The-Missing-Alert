@@ -1,0 +1,21 @@
+title: High-risk cloud sign-in - matching events
+name: select_cloud_login
+logsource:
+    service: entra_signin
+detection:
+    selection:
+        action: sign_in
+        risk: high
+        outcome: success
+    condition: selection
+---
+title: High-risk cloud sign-in
+name: cloud_login
+tags: [attack.initial_access, attack.t1078.004]
+correlation:
+    type: event_count
+    rules: [select_cloud_login]
+    group-by: [user]
+    timespan: 5m
+    condition:
+        gte: 1

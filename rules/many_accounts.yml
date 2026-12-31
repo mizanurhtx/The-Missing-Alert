@@ -1,0 +1,20 @@
+title: Failures across accounts - matching events
+name: select_many_accounts
+logsource:
+    service: windows_security
+detection:
+    selection:
+        EventID: 4625
+    condition: selection
+---
+title: Failures across accounts
+name: many_accounts
+tags: [attack.credential_access, attack.t1110.003]
+correlation:
+    type: value_count
+    rules: [select_many_accounts]
+    group-by: [source_ip]
+    timespan: 5m
+    condition:
+        field: user
+        gte: 5

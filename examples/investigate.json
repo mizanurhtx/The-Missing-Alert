@@ -1,0 +1,134 @@
+{
+  "cases": [
+    {
+      "id": "AUTH-01",
+      "rule": "failed_logons",
+      "expected": true,
+      "expected_events": 11,
+      "events": [
+        {
+          "uid": "e1",
+          "timestamp": "2026-11-30T08:00:10Z",
+          "received": "2026-11-30T08:00:12Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e2",
+          "timestamp": "2026-11-30T08:00:34Z",
+          "received": "2026-11-30T08:00:36Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e3",
+          "timestamp": "2026-11-30T08:00:58Z",
+          "received": "2026-11-30T08:01:00Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e4",
+          "timestamp": "2026-11-30T08:01:22Z",
+          "received": "2026-11-30T08:01:24Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e5",
+          "timestamp": "2026-11-30T08:01:46Z",
+          "received": "2026-11-30T08:01:48Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e6",
+          "timestamp": "2026-11-30T08:02:10Z",
+          "received": "2026-11-30T08:02:12Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e7",
+          "timestamp": "2026-11-30T08:02:34Z",
+          "received": "2026-11-30T08:02:36Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e8",
+          "timestamp": "2026-11-30T08:02:58Z",
+          "received": "2026-11-30T08:03:00Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e9",
+          "timestamp": "2026-11-30T08:03:22Z",
+          "received": "2026-11-30T08:03:24Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e10",
+          "timestamp": "2026-11-30T08:03:46Z",
+          "received": "2026-11-30T08:03:48Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "source_ip": "203.0.113.45"
+          }
+        },
+        {
+          "uid": "e11",
+          "timestamp": "2026-11-30T08:04:10Z",
+          "received": "2026-11-30T08:04:12Z",
+          "source": "windows_security",
+          "fields": {
+            "EventID": 4625,
+            "user": "jdoe",
+            "src_ip": "203.0.113.45"
+          }
+        }
+      ],
+      "siem_alert": false
+    }
+  ]
+}

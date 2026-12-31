@@ -1,0 +1,20 @@
+title: Local administrator added - matching events
+name: select_admin_group
+logsource:
+    service: windows_security
+detection:
+    selection:
+        EventID: 4732
+        group_sid: S-1-5-32-544
+    condition: selection
+---
+title: Local administrator added
+name: admin_group
+tags: [attack.persistence, attack.t1098.007]
+correlation:
+    type: event_count
+    rules: [select_admin_group]
+    group-by: [host]
+    timespan: 1m
+    condition:
+        gte: 1
