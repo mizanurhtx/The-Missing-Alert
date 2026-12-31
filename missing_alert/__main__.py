@@ -7,7 +7,7 @@ import sys
 from pydantic import ValidationError
 
 from . import __version__
-from .engine import replay, run
+from .engine import SLA, replay, run
 from .reports import junit, markdown
 from .rules import RULES, load
 from .schema import read_suite
@@ -25,6 +25,8 @@ def parser():
     check.add_argument("--observations", type=Path, help="Join a reviewed SIEM outcome CSV by case ID and rule")
     check.add_argument("--rules", type=Path, default=RULES)
     check.add_argument("--repair", action="store_true", help="Accept src_ip alias in an imported suite")
+    check.add_argument("--max-lag-seconds", type=int, default=SLA, metavar="N",
+                       help=f"Accept receipt at most N seconds after event time (default {SLA})")
     check.add_argument("--out", type=Path, help="Output directory for JSON, Markdown and JUnit")
     serve = commands.add_parser("serve", help="Start the loopback dashboard")
     serve.add_argument("--port", type=int, default=8765, choices=None)
@@ -69,11 +71,11 @@ def main(argv=None):
                 if args.observations:
                     from .observations import join
                     suite = join(suite, args.observations)
-                report = replay(suite, repair=args.repair, ruleset=rules)
+                report = replay(suite, repair=args.repair, ruleset=rules, max_lag=args.max_lag_seconds)
             else:
                 if args.repair or args.observations:
                     p.error("--repair and --observations require --suite")
-                report = run(args.profile, rules)
+                report = run(args.profile, rules, max_lag=args.max_lag_seconds)
             s = report["summary"]
             print(f'{report["name"]} | {s["passed"]}/{s["total"]} passed | '
                   f'{s["missed"]} missed | {s["unexpected"]} unexpected | '
@@ -83,9 +85,20 @@ def main(argv=None):
                     print(f'{r["id"]} {r["verdict"]} | {", ".join(r["issues"])}')
             if args.out:
                 args.out.mkdir(parents=True, exist_ok=True)
-                for name, content in (("report.json", json.dumps(report, indent=2)),
-                                      ("report.md", markdown(report)), ("junit.xml", junit(report))):
-                    (args.out / name).write_text(content, encoding="utf-8")
+                outputs = {
+                    args.out / "report.json": json.dumps(report, indent=2),
+                    args.out / "report.md": markdown(report),
+                    args.out / "junit.xml": junit(report),
+                }
+                # Check every destination before touching the first report.
+                inputs = (args.suite, args.observations)
+                for target in outputs:
+                    if target.is_symlink() or (target.exists() and not target.is_file()):
+                        raise ValueError(f"Expected a regular report file at {target}")
+                    if target.exists() and any(src and target.samefile(src) for src in inputs):
+                        raise ValueError(f"Report would overwrite evidence at {target}")
+                for target, content in outputs.items():
+                    target.write_text(content, encoding="utf-8")
             return int(not report["ok"])
         data = suite.model_dump_json(exclude_none=True)
         if args.output:

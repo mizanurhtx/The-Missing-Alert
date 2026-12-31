@@ -22,6 +22,35 @@ class CommandTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             return main(list(map(str, args)))
 
+    def test_latency_budget_is_inclusive_and_recorded(self):
+        for limit, code in ((151, 1), (152, 0)):
+            self.assertEqual(self.invoke("check", "--profile", "delay", "--max-lag-seconds",
+                                         limit, "--out", self.folder), code)
+            report = json.loads((self.folder / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["sla"], limit)
+            self.assertEqual(report["summary"]["passed"], 20 - code)
+        self.assertEqual(self.invoke("check", "--max-lag-seconds", -1), 2)
+        self.assertEqual(self.invoke("check", "--profile", "delay"), 1)
+
+    def test_report_does_not_clobber_suite(self):
+        source = self.folder / "report.json"
+        self.assertEqual(self.invoke("sample", "baseline", "--output", source), 0)
+        saved = source.read_bytes()
+        self.assertEqual(self.invoke("check", "--suite", source, "--out", self.folder), 2)
+        self.assertEqual(source.read_bytes(), saved)
+        self.assertFalse((self.folder / "junit.xml").exists())
+
+    def test_placeholder_cannot_be_a_group_key(self):
+        suite = scenario("baseline")
+        target = next(c for c in suite.cases if c.id == "AUTH-01")
+        for event in target.events:
+            event.fields["source_ip"] = "-"
+        self.suite.write_text(suite.model_dump_json(), encoding="utf-8")
+        self.assertEqual(self.invoke("check", "--suite", self.suite, "--out", self.folder), 1)
+        report = json.loads((self.folder / "report.json").read_text(encoding="utf-8"))
+        result = next(r for r in report["results"] if r["id"] == target.id)
+        self.assertEqual(result["statuses"]["field"], len(target.events))
+
     def test_return_codes_and_outputs(self):
         self.assertEqual(self.invoke("check", "--out", self.folder), 0)
         for name in ("report.md", "report.json", "junit.xml"):

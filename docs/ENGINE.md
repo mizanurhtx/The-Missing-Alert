@@ -60,7 +60,7 @@ The failure threshold and the AUTH-04 cadence follow the author's [earlier SIEM 
 
 ### Gate decisions
 
-* Receipt more than 60 seconds after event time excludes the record. The time budget is a lab policy. Adjust the named constant in the engine and rerun the boundary tests before adopting another budget.
+* The default receipt budget is 60 seconds. The CLI accepts a nonnegative integer via `--max-lag-seconds`. Receipt exactly at the budget is included. Reports record the applied budget in `sla`. Grouping and distinct fields containing a single dash are treated as missing values.
 * Deduplication uses the per-case UID. The same timestamp, source and fields constitute a retry. Receipt time can differ. Conflicting payloads fail the gate. The first record in sorted order is retained.
 * Missing records are inferred from the expected count. Counts alone cannot detect replacement by a different event. Raw event fields are omitted from the report. Keep your own protected source manifest for forensic verification.
 * A missing alert or unexpected alert takes precedence over incomplete input and external mismatches in the main verdict. The issues map retains every detected reason. Any unresolved issue fails the case. A negative case with no data fails as incomplete.
