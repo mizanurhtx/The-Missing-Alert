@@ -28,7 +28,7 @@ def normalize(value):
     return value.casefold() if isinstance(value, str) else value
 
 
-def evaluate(case: Case, rule: Rule, repair: bool = False):
+def evaluate(case: Case, rule: Rule, repair: bool = False, *, max_lag: int = SLA):
     queues = defaultdict(deque)
     values = defaultdict(Counter)
     seen = {}
@@ -50,7 +50,7 @@ def evaluate(case: Case, rule: Rule, repair: bool = False):
             seen[event.uid] = fingerprint
             if event.source != rule.source:
                 status = "source"
-            elif delay > SLA:
+            elif delay > max_lag:
                 status = "late"
             else:
                 for key, expected in rule.selection.items():
@@ -73,7 +73,7 @@ def evaluate(case: Case, rule: Rule, repair: bool = False):
                     if status in ("matched", "mapped"):
                         keys = rule.groups + ((rule.distinct,) if rule.distinct else ())
                         for key in keys:
-                            if not isinstance(fields.get(key), str):
+                            if not isinstance(fields.get(key), str) or fields[key] == "-":
                                 status, detail = "field", key
                                 break
         if status in ("matched", "mapped"):
@@ -119,11 +119,13 @@ def evaluate(case: Case, rule: Rule, repair: bool = False):
                 max_delay=max(delays, default=None), tips=[TIPS[k] for k in issues])
 
 
-def replay(suite: Suite, profile="import", repair=False, ruleset=None):
+def replay(suite: Suite, profile="import", repair=False, ruleset=None, *, max_lag: int = SLA):
+    if type(max_lag) is not int or max_lag < 0:
+        raise ValueError("Latency budget must be a non-negative integer in seconds")
     rules, checksum = ruleset or load()
     if any(case.rule not in rules for case in suite.cases):
         raise ValueError("A case refers to an unknown rule")
-    results = [evaluate(c, rules[c.rule], repair) for c in suite.cases]
+    results = [evaluate(c, rules[c.rule], repair, max_lag=max_lag) for c in suite.cases]
     stats = Counter(r["verdict"] for r in results)
     delays = sorted(t["delay"] for r in results for t in r["trace"])
     summary = dict(total=len(results), passed=stats["pass"], missed=stats["miss"],
@@ -139,9 +141,9 @@ def replay(suite: Suite, profile="import", repair=False, ruleset=None):
     return dict(id=uuid4().hex, version=__version__, created=datetime.now(timezone.utc).isoformat(),
                 profile=profile, name=PROFILES.get(profile, "Imported suite"), repair=repair,
                 rules_digest=checksum, input_digest=sha256(suite.model_dump_json().encode()).hexdigest(),
-                sla=SLA, rules={k: asdict(rule) for k, rule in rules.items()},
+                sla=max_lag, rules={k: asdict(rule) for k, rule in rules.items()},
                 ok=stats["pass"] == len(results), summary=summary, results=results)
 
 
-def run(profile, ruleset=None):
-    return replay(scenario(profile), profile, profile in ("mapped", "repaired"), ruleset)
+def run(profile, ruleset=None, *, max_lag: int = SLA):
+    return replay(scenario(profile), profile, profile in ("mapped", "repaired"), ruleset, max_lag=max_lag)

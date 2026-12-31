@@ -30,6 +30,17 @@ python -m pip install -r requirements.txt -c constraints.txt
 python -m missing_alert serve --open
 ```
 
+## Test a collector delay
+
+After installing the dependencies, run both commands from the project root.
+
+```bash
+python -m missing_alert check --profile delay --max-lag-seconds 151 --out reports/early
+python -m missing_alert check --profile delay --max-lag-seconds 152 --out reports/boundary
+```
+
+The first run intentionally exits 1 with 19 of 20 checks passing. The final MFA event arrives after 152 seconds. The second run accepts that exact boundary and passes all 20 checks. Compare `report.json` in each directory to see the same input digest and different `sla` values. The default stays at 60 seconds. Changing a test budget does not repair collector latency. Keep raw evidence in a separate input directory.
+
 ## Investigate a missing alert
 
 1. A fresh dashboard opens **Combined incident**. Three expected alerts are missing. The fourth failed check is a quiet case with no records to support it.
