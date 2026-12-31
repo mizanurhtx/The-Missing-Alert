@@ -1,32 +1,83 @@
 # The Missing Alert
 
 [![Detection assurance](https://github.com/mizanurhtx/The-Missing-Alert/actions/workflows/ci.yml/badge.svg)](https://github.com/mizanurhtx/The-Missing-Alert/actions/workflows/ci.yml)
+![Python 3.11–3.13](https://img.shields.io/badge/Python-3.11–3.13-3776AB)
+![Local replay](https://img.shields.io/badge/Deployment-local-167657)
 
-**Would your SOC notice if an alert stopped firing?** Replay sanitized events through versioned detection rules, trace a missed alert to the exact record, and compare the result with an exported SIEM observation.
+**Eleven failed logons. One renamed field. Zero alerts.** The Missing Alert replays security events, explains why an expected alert went missing, and checks a proposed correction against the same evidence.
 
-The built-in lab includes 8 correlation rules, 20 labeled checks and 8 replay profiles. A small FastAPI service runs locally with a SQLite history. The dashboard needs no Node build, cloud subscription or external script.
+[Quick start](#quick-start) · [Investigation walkthrough](#investigate-a-missing-alert) · [Bring your own evidence](docs/INPUT.md) · [Engine design](docs/ENGINE.md) · [Security](SECURITY.md)
 
-## Start here
+![Combined incident showing 16 of 20 checks passing, a rolling count of ten, and an excluded eleventh record](docs/dashboard.png)
 
-On Windows with Python 3.12 installed, run **Start-Windows.cmd** from the extracted project. On macOS or Linux with Python 3.11–3.13, run `sh start.sh`. Both install dependencies into a project-local virtual environment and open [the dashboard](http://127.0.0.1:8765). Alternatively, use `docker compose up --build`.
+## Quick start
 
-1. Open **Combined incident**. Three expected alerts are missing and one quiet case is inconclusive.
-2. Inspect **AUTH-01**. Row 11 has a renamed source IP field. Only ten events count toward the threshold.
-3. Run **Field rename**, then **Apply mapping & replay**. Only the field mapping changes across these two runs. Compare them in **History**.
-4. Import [the investigation example](examples/investigate.json) and check why an external SIEM mismatch still needs review.
+Choose one method. All active deployments run on [127.0.0.1:8765](http://127.0.0.1:8765). The sample lab needs no SIEM account.
 
-## Verify from the command line
+| Method | Start |
+|---|---|
+| Windows | Extract the ZIP and double-click **Start-Windows.cmd**. Install Python 3.12 first. |
+| macOS or Linux | With Python 3.11–3.13 and venv available, run `sh start.sh`. |
+| Docker Compose | Run `docker compose up --build` and open the local URL. |
+| Offline preview | Open **The-Missing-Alert-Demo.html** in the packaged ZIP. This uses saved synthetic results and has no server, live import or AI. |
+
+The startup scripts install pinned packages into a project-local virtual environment. Internet access is needed for initial dependency installation. Stop the server with Ctrl+C. Docker users can stop the stack with `docker compose down`.
+
+For a manual install in a new Python environment, run the following from the repository root.
+
+```bash
+python -m pip install -r requirements.txt -c constraints.txt
+python -m missing_alert serve --open
+```
+
+## Investigate a missing alert
+
+1. A fresh dashboard opens **Combined incident**. Three expected alerts are missing. The fourth failed check is a quiet case with no records to support it.
+2. Select **Field rename** and **Run replay**. In **AUTH-01**, the first ten records have `source_ip`. Record eleven carries `src_ip`. Choose **Inspect events** to locate the excluded record.
+3. Select **Apply mapping & replay**. The input stays identical. The engine accepts the alias, reaches eleven and passes all twenty checks.
+4. In **History**, compare the field rename against the mapped run. The comparison distinguishes input changes from rule changes. Export the decision trace or an executive summary.
+5. Import [investigate.json](examples/investigate.json). The supplied SIEM observation is quiet. Even after the local mapping is fixed, the external discrepancy needs investigation. [Reproduce it from the CLI](docs/INPUT.md#2-check-external-results).
+
+## What the project measures
+
+| Capability | Evidence |
+|---|---|
+| Detection regression | [Eight rule pairs](rules) and [twenty positive and negative controls](missing_alert/twin.py) spanning Windows Security and two Entra streams |
+| Telemetry integrity | Per-record reasons for schema changes, conflicting IDs, missing data and late delivery, plus duplicate suppression |
+| Correlation | Event-time windows, per-group counts, distinct values, exact-boundary tests and an independent reference comparison |
+| External validation | Sanitized [Windows export](examples/windows.csv), [example Sentinel projection](examples/sentinel-export.kql) and explicit [SIEM outcomes](examples/observations.csv) |
+| Investigation | ATT&CK coverage by case, drill-down, comparison, bounded SQLite history and optional local Ollama summaries |
+| Delivery | [Automated Python, Chromium, Windows and Docker checks](.github/workflows/ci.yml), Markdown, JSON and JUnit evidence |
+
+## Use as a CI gate
 
 ```bash
 python -m pip install -r requirements-dev.txt -c constraints.txt
 python -m unittest discover -v
 python -m missing_alert check --out reports/baseline
-python -m missing_alert check --suite examples/verified.json
-python scripts/build_demo.py
+python -m missing_alert check --suite examples/verified.json --out reports/verified
 ```
 
-The gate exits 0 for a passing replay, 1 for a failed check and 2 for invalid input. The generated offline preview in `dist/` contains the built-in results only.
+To exercise a known failure, run `python -m missing_alert check --profile incident --out reports/incident`. Expect exit **1** and **16/20** checks passing. Use `--profile repaired` for a clean simulated recovery.
 
-## Scope
+| Exit | Meaning |
+|---|---|
+| 0 | Every case passed |
+| 1 | At least one detection, telemetry or SIEM assertion failed |
+| 2 | Invalid input, rule configuration or command usage |
 
-Use this single-user lab with sanitized data on a trusted workstation. The engine evaluates a documented subset of Sigma-style correlation rules. SIEM outcomes are user-supplied observations. The software has no production credentials and makes no changes to your SIEM.
+The dashboard displays checks that need review even when the server is healthy. HTTP health and detection correctness are separate signals.
+
+## Build and verify
+
+Run `python scripts/build_demo.py` to generate the self-contained preview. In a Git checkout, `python scripts/package_release.py` creates the versioned ZIP under `dist/` using tracked source files and fresh synthetic reports. The [Actions workflow](https://github.com/mizanurhtx/The-Missing-Alert/actions/workflows/ci.yml) tests the release and retains build artifacts.
+
+For the Chromium test, install Playwright in a development environment, run `python -m playwright install chromium` and build the demo. Start the API with a clean temporary history database, then run `python tests/browser_smoke.py` from another terminal.
+
+## Operating boundaries
+
+The application is a single-analyst regression lab. It implements [a limited Sigma correlation profile](docs/ENGINE.md), with no direct production connectors or response actions. Results establish behavior on supplied cases. The synthetic data cannot establish production precision, recall or organization-wide ATT&CK coverage.
+
+See [deployment and AI configuration](docs/OPERATIONS.md) and [security boundaries](SECURITY.md) before using external records.
+
+Built by [Mizanur Rahman](https://github.com/mizanurhtx) · Houston, Texas

@@ -53,7 +53,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt -c constraints.txt playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python scripts/build_demo.py
+      - run: python scripts/package_release.py
+      - name: Verify distributed source
+        run: |
+          unzip -q dist/*.zip -d "$RUNNER_TEMP/qa"
+          cd "$RUNNER_TEMP/qa/The-Missing-Alert"
+          python -m missing_alert check
+          python -m missing_alert check --suite examples/verified.json
       - run: |
           python -m missing_alert serve &
           trap 'kill $!' EXIT
@@ -66,6 +72,8 @@ jobs:
           path: |
             reports/dashboard.png
             dist/*.html
+            dist/*.zip
+            dist/*.sha256
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10

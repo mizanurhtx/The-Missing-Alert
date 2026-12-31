@@ -15,3 +15,7 @@ dist/
 .idea/
 node_modules/
 test-results/
+/windows-case.json
+/sample.json
+/The-Missing-Alert-Demo.html
+/reference/
